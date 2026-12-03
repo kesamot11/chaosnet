@@ -49,7 +49,7 @@ function PhaseBar({ experiment }: { experiment: Experiment }) {
 function AlarmLine({ experiment }: { experiment: Experiment }) {
   if (END_STATES.has(experiment.state)) return null;
   if (experiment.alarms === null) {
-    return <p>No alarm: the model only knows the recorded lab at 20 req/s.</p>;
+    return <p>No alarm: the model only knows the recorded links and settings at 20 req/s.</p>;
   }
   const link = alarmNow(experiment);
   if (link === null) return null; // no fault seen: nothing (#257)

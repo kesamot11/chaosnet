@@ -208,5 +208,5 @@ test("no fault seen, or the run is over: no alarm (#257)", () => {
 
 test("a lab or load the model never saw: it says so instead of guessing (#257, #273)", () => {
   show(experiment({ alarms: null }));
-  screen.getByText("No alarm: the model only knows the recorded lab at 20 req/s.");
+  screen.getByText("No alarm: the model only knows the recorded links and settings at 20 req/s.");
 });

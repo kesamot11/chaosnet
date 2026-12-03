@@ -6,12 +6,18 @@ import httpx
 
 from chaosnet import alarm
 from chaosnet.dataset import LINKS
+from chaosnet.topology import Link
 
 
 def test_it_knows_only_the_recorded_lab_and_load() -> None:
-    assert alarm.knows(set(LINKS), 20)
-    assert not alarm.knows(set(LINKS), 50)  # a load it never saw (#273)
-    assert not alarm.knows({*LINKS, "orders-payments"}, 20)  # a link it never saw (#272)
+    gateway, orders = alarm.RECORDED
+    assert [gateway.name, orders.name] == LINKS
+    assert alarm.knows([orders, gateway], 20)  # the order in the file doesn't matter
+    assert not alarm.knows([gateway, orders], 50)  # a load it never saw (#273)
+    payments = Link.model_validate({"from": "orders", "to": "payments"})
+    assert not alarm.knows([gateway, orders, payments], 20)  # a link it never saw (#272)
+    for change in ({"breaker": True}, {"fallback": True}, {"max_retries": 0}, {"timeout_s": 1}):
+        assert not alarm.knows([gateway, orders.model_copy(update=change)], 20)
 
 
 def test_the_numbers_now_come_in_the_recorded_columns() -> None:

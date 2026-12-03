@@ -183,8 +183,7 @@ async def serve() -> None:
                     )
                     return summarize(samples, rate=load.rate, duration_s=seconds)
 
-                links = {link.name for link in lab.topology.links}
-                known = alarm.knows(links, load.rate)
+                known = alarm.knows(lab.topology.links, load.rate)
                 return Runner(store, driver, measure, heartbeat, watch=watch if known else None)
 
             app = create_app(store, make_runner, lab, driver)
