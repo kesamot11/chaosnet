@@ -1,8 +1,16 @@
 [
   { "id": 15, "link": "orders-inventory", "name": "Timeout only",
-    "about": "No protection but a 0.5 s timeout: every request waits half a second, then fails." },
+    "about": "No protection but a 0.5 s timeout: every request waits half a second, then fails. Recorded before the model's alarm existed." },
   { "id": 16, "link": "orders-inventory", "name": "Circuit breaker",
-    "about": "After too many failures the breaker opens and stops calling inventory: requests fail fast instead of waiting, and it tries again with one trial call." },
+    "about": "After too many failures the breaker opens and stops calling inventory: requests fail fast instead of waiting, and it tries again with one trial call. Recorded before the model's alarm existed." },
   { "id": 17, "link": "orders-inventory", "name": "Fallback",
-    "about": "Instead of an error, orders answers without inventory, marked as degraded." }
+    "about": "Instead of an error, orders answers without inventory, marked as degraded. Recorded before the model's alarm existed." },
+  { "id": 7, "link": "orders-inventory", "name": "Slow link, with the alarm",
+    "about": "200 ms more each way: requests take 0.4 s, but none fails. A model watches the lab and names the broken link about a second after the fault starts." },
+  { "id": 8, "link": "orders-inventory", "name": "Connections reset, with the alarm",
+    "about": "Every connection to inventory is cut: every request fails, and fast, in 13 ms. The model names the link after about three seconds." },
+  { "id": 9, "link": "gateway-orders", "name": "Slow link, with the alarm",
+    "about": "The same 200 ms as on orders → inventory, but here. The model has to say where the fault is, and it names this link." },
+  { "id": 10, "link": "gateway-orders", "name": "Narrow link, nearly missed",
+    "about": "Only 64 KB/s: requests take 14 ms instead of 8, and none fails. The model names the link for just one second of the 15: a weak spot we know about." }
 ]
