@@ -10,16 +10,23 @@ from pathlib import Path
 import httpx
 from sklearn.tree import DecisionTreeClassifier  # pyright: ignore[reportMissingTypeStubs]
 
-from chaosnet.dataset import FEATURES, LINKS, QUERIES, column
+from chaosnet.dataset import FEATURES, QUERIES, column
 from chaosnet.evaluate import NONE, Row, number, tree
+from chaosnet.topology import Link
 
 RUNS = Path(__file__).parents[3] / "data" / "runs.csv"
 RATE = 20  # req/s of every recorded run; another load is data the tree never saw (#273)
+# The links every run was recorded with, settings too: an open breaker fails fast, and the
+# tree, which looks at p50, took that for a healthy lab. New recordings change this (#272).
+RECORDED = [
+    Link.model_validate({"from": "gateway", "to": "orders", "timeout_s": 2.0, "max_retries": 1}),
+    Link.model_validate({"from": "orders", "to": "inventory", "timeout_s": 0.5, "max_retries": 2}),
+]
 
 
-def knows(links: set[str], rate: float) -> bool:
+def knows(links: list[Link], rate: float) -> bool:
     """Whether the tree has seen this lab and this load; if not, it doesn't guess."""
-    return links == set(LINKS) and rate == RATE
+    return {k.name: k for k in links} == {k.name: k for k in RECORDED} and rate == RATE
 
 
 def train(path: Path = RUNS) -> DecisionTreeClassifier:
