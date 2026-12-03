@@ -7,16 +7,21 @@ import {
   type Node,
   Position,
   ReactFlow,
+  type ReactFlowInstance,
   useNodesState,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Link, Topology } from "./api";
 import { layout, type Position as Point } from "./layout";
 import { type Box, route } from "./route";
 
 const NODE_WIDTH = 150;
 const NODE_HEIGHT = 40;
+const MARGIN = 60; // px around the lab; a drawer's handle fits in it
+// Outside the component: a new object on every render would replace the options of a fit that
+// is still waiting (#248).
+const FIT = { padding: `${MARGIN}px` } as const;
 
 type Props = {
   topology: Topology;
@@ -30,6 +35,7 @@ type Props = {
   faulted?: string | null; // the link whose fault is active now, drawn in magenta (#206)
   hint?: string | null; // the link that blinks: click me (demo, #259)
   alarm?: string | null; // the link the model names now, labelled in orange (#257)
+  open?: unknown; // which drawers are open: a new value fits the lab beside them (#248)
 };
 
 /**
@@ -47,11 +53,27 @@ export function TopologyView({
   faulted = null,
   hint = null,
   alarm = null,
+  open,
 }: Props) {
   // While a node is dragged, React Flow moves it in this state; a new topology (a save,
   // a rollback) replaces it.
   const [nodes, setNodes, onNodesChange] = useNodesState(toNodes(topology, service));
   useEffect(() => setNodes(toNodes(topology, service)), [topology, service, setNodes]);
+
+  // The lab moves into the space the open drawers leave, so the faulted link and its alarm
+  // stay in view beside the chart (#248). A drawer that opens, closes or is dragged fits it
+  // again; the user's own zoom stays until then.
+  const lab = useRef<HTMLElement>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance<Node, LinkEdge> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is why the space changed
+  useEffect(() => {
+    const stage = lab.current?.parentElement;
+    if (flow === null || !stage) return;
+    const fit = () => flow.fitView({ padding: freeSpace(stage), duration: 250 });
+    const sizes = new ResizeObserver(fit); // also calls fit once, at the start
+    for (const drawer of stage.querySelectorAll(".drawer")) sizes.observe(drawer);
+    return () => sizes.disconnect();
+  }, [flow, open]);
 
   const edges: LinkEdge[] = topology.links.map((link) => ({
     id: link.name,
@@ -74,7 +96,7 @@ export function TopologyView({
   }));
 
   return (
-    <section className="lab" aria-label="lab topology">
+    <section className="lab" aria-label="lab topology" ref={lab}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -87,13 +109,28 @@ export function TopologyView({
         nodesConnectable={onConnect !== undefined}
         onConnect={(c) => onConnect?.(c.source, c.target)}
         colorMode="dark"
+        onInit={setFlow}
         fitView
+        fitViewOptions={FIT}
       >
         {/* light grey dots, evenly spread (Tomáš) */}
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="#4a4b52" />
       </ReactFlow>
     </section>
   );
+}
+
+/** The margin that keeps the lab out from under the open drawers of the stage (#248). */
+export function freeSpace(stage: Element) {
+  const drawer = (side: string) =>
+    stage.querySelector<HTMLElement>(`.drawer-${side}.open`) ?? { offsetWidth: 0, offsetHeight: 0 };
+  const px = (covered: number) => `${covered + MARGIN}px` as const;
+  return {
+    top: px(0),
+    left: px(drawer("left").offsetWidth),
+    right: px(drawer("right").offsetWidth),
+    bottom: px(drawer("bottom").offsetHeight),
+  };
 }
 
 /** A node per service, where it was dropped (x, y) or else where layout.ts puts it. */
@@ -114,6 +151,9 @@ export function toNodes(topology: Topology, selected: string | null = null): Nod
     // size and the handles given, React Flow can draw edges without measuring the DOM.
     width: NODE_WIDTH,
     height: NODE_HEIGHT,
+    // React Flow measures a node only when its size changes, so new node objects would stay
+    // unmeasured, and fitView waits for measured nodes forever (#248)
+    measured: { width: NODE_WIDTH, height: NODE_HEIGHT },
     handles: [
       { type: "target", position: Position.Left, x: 0, y: NODE_HEIGHT / 2, width: 1, height: 1 },
       {

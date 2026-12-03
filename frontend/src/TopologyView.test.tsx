@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { Topology } from "./api";
-import { TopologyView, toNodes } from "./TopologyView";
+import { freeSpace, TopologyView, toNodes } from "./TopologyView";
 
 const LAB: Topology = {
   version: 1,
@@ -140,4 +140,19 @@ test("the alarm is an orange label beside the link; the fault keeps its line (#2
     document.querySelector<SVGPathElement>('[data-id="orders-inventory"] path')?.style.stroke,
   ).toBe("var(--fault)");
   expect(document.querySelector('[data-id="gateway-orders"]')).not.toHaveClass("alarm");
+});
+
+test("the lab keeps out from under the open drawers only (#248)", () => {
+  const stage = document.createElement("div");
+  stage.innerHTML =
+    '<aside class="drawer drawer-left"></aside><aside class="drawer drawer-right open"></aside>' +
+    '<aside class="drawer drawer-bottom open"></aside>';
+  // jsdom: every element is 150 × 40; the margin is 60
+  expect(freeSpace(stage)).toEqual({ top: "60px", left: "60px", right: "210px", bottom: "100px" });
+});
+
+test("nodes come measured, or a fit after a new topology would wait forever (#248)", () => {
+  for (const node of toNodes(LAB)) {
+    expect(node.measured).toEqual({ width: node.width, height: node.height });
+  }
 });

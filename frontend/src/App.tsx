@@ -190,6 +190,7 @@ export function App() {
             // the demo's first step: the link with recorded runs blinks until a link is clicked (#259)
             hint={DEMO && selected === null ? (runs[0]?.link ?? null) : null}
             alarm={alarmNow(experiment)}
+            open={open}
           />
           {!DEMO && (
             <Drawer side="left" label="Editor" open={open.left} onToggle={() => toggle("left")}>
@@ -261,7 +262,8 @@ export function App() {
                 running={experiment !== null && !END_STATES.has(experiment.state)}
                 onStarted={(id) => {
                   setExperimentId(id);
-                  setOpen((o) => ({ ...o, bottom: true })); // the chart starts to fill (Tomáš)
+                  // the chart starts to fill; the editor makes room for the lab (Tomáš, #248)
+                  setOpen((o) => ({ ...o, left: false, bottom: true }));
                 }}
               />
             )}

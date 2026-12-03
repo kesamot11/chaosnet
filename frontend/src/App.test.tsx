@@ -113,10 +113,13 @@ test("an experiment started before the list arrives is the one followed", async 
   fireEvent.click(edge);
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "mine" } });
   expect(screen.getByRole("button", { name: "Latency" })).toHaveAttribute("aria-expanded", "false");
+  const editor = screen.getByRole("button", { name: "Editor" });
+  expect(editor).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(screen.getByRole("button", { name: "Start" }));
   expect(await screen.findByRole("heading", { name: /^mine: completed/ })).toBeInTheDocument();
   // the chart starts to fill, so its panel opens (Tomáš, #207)
   expect(screen.getByRole("button", { name: "Latency" })).toHaveAttribute("aria-expanded", "true");
+  expect(editor).toHaveAttribute("aria-expanded", "false"); // room for the lab (#248)
 
   answerList([{ ...DONE, id: 6, name: "older" }]); // the list from before "mine" existed
   // wait until the UI has read the late list, however long that takes, and applied it
